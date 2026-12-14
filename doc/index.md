@@ -12,6 +12,10 @@ The server component is simplistic in nature and should work with any webserver 
 * The domain name used for this component resolves to a single IP address.
 * The IP address hosting this component is not shared with the VPN endpoint used for validating the VPN client through VVTS.
 
+### Token database location
+
+Tokens are stored in an SQLite database. Set the `VVTS_DB_PATH` environment variable to choose where (for Apache: `SetEnv VVTS_DB_PATH /var/lib/vvts/tokens.sqlite`, with that directory writable only by the web server user, and outside the document root). Without it, the database is kept in a private directory `vvts-<uid>` in the system temp directory, which is created with mode `0700`; requests fail with an error (logged to the web server error log) if that directory is a symlink, is owned by another user or is accessible to others.
+
 ## enable Apache config on port 8843
 
 #cat /etc/apache2/sites-available# cat vvts-8443.conf 

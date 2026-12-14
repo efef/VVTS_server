@@ -5,13 +5,44 @@ namespace VVTS\Classes;
 require_once(dirname(__FILE__) . "/../autoload.php");
 
 use \SQLite3;
+use \RuntimeException;
 use \VVTS\Interfaces\ITokenStorage;
 
 class SqliteTokenStorage implements ITokenStorage {
     var $hSqlite;
 
+    /*
+     * the database used to live at a fixed name in the shared, world-writable
+     * temp directory, where another local user could create it (or a symlink)
+     * first and so read or change test results. use VVTS_DB_PATH if set,
+     * otherwise a private directory that only this user can access.
+     */
+    static function GetDatabasePath() {
+        $szPath = getenv("VVTS_DB_PATH");
+        if ($szPath !== false && $szPath !== "") {
+            return $szPath;
+        }
+
+        $szUser = function_exists("posix_geteuid") ? strval(posix_geteuid()) : get_current_user();
+        $szDir = sys_get_temp_dir() . "/vvts-" . preg_replace('/[^A-Za-z0-9_-]/', "_", $szUser);
+        if (!is_dir($szDir) && !@mkdir($szDir, 0700)) {
+            throw new RuntimeException("cannot create database directory " . $szDir);
+        }
+        clearstatcache();
+        $aStat = @lstat($szDir);
+        if (
+            $aStat === false ||
+            is_link($szDir) ||
+            ($aStat["mode"] & 0077) !== 0 ||
+            (function_exists("posix_geteuid") && $aStat["uid"] !== posix_geteuid())
+        ) {
+            throw new RuntimeException("database directory " . $szDir . " is not private to this user");
+        }
+        return $szDir . "/vvts_tokenstorage.sqlite";
+    }
+
     function __construct() {
-        $this->hSqlite = new SQLite3(sys_get_temp_dir() . "/vvts_tokenstorage.sqlite");
+        $this->hSqlite = new SQLite3(self::GetDatabasePath());
         $this->hSqlite->query(
             "CREATE TABLE IF NOT EXISTS `tokens` (" .
 	            "`token`	TEXT NOT NULL UNIQUE," .

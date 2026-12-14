@@ -6,7 +6,14 @@ use \VVTS\Classes\SqliteTokenStorage;
 
 header("Content-Type: application/json");
 
-$oStorage = new SqliteTokenStorage();
+try {
+    $oStorage = new SqliteTokenStorage();
+} catch (Exception $e) {
+    error_log("VVTS_server: " . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(["status" => "Error", "error" => "Token storage unavailable"]);
+    exit;
+}
 
 if (isset($_GET['create_token'])) {
     $szToken = base64_encode(random_bytes(24));
