@@ -9,7 +9,7 @@ define("STATUS_NOT_FLAGGED", 1);
 define("STATUS_FLAGGED", 2);
 
 interface ITokenStorage {
-    function StoreToken($szToken, $dwLifetime);
+    function StoreToken($szToken, $dwLifetime); /* lifetime in seconds */
     function FlagToken($szToken);
     function RetrieveFlag($szToken);
 }
