@@ -4,13 +4,16 @@ require_once dirname(__FILE__) . "/autoload.php";
 
 use \VVTS\Classes\SqliteTokenStorage;
 
+/* a token only has to live for the duration of one VVTS test run */
+define("TOKEN_LIFETIME_SECONDS", 3600);
+
 header("Content-Type: application/json");
 
 $oStorage = new SqliteTokenStorage();
 
 if (isset($_GET['create_token'])) {
     $szToken = base64_encode(random_bytes(24));
-    $oStorage->StoreToken($szToken, 300000);
+    $oStorage->StoreToken($szToken, TOKEN_LIFETIME_SECONDS);
     $oObj = new stdClass;
     $oObj->status = "OK";
     $oObj->error = "";
